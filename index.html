@@ -48,7 +48,7 @@
         <div class="sparkles">
             <span class="sparkle s1">✦</span>
             <span class="sparkle s2">✦</span>
-            <span class="sparkle s3"></span>
+            <span class="sparkle s3">✦</span>
             <span class="sparkle s4">✦</span>
             <span class="sparkle s5">✦</span>
         </div>
@@ -69,8 +69,6 @@
                     <path d="M 92 118 Q 100 128 108 118" stroke="#3D2817" stroke-width="3" fill="none" stroke-linecap="round"/>
                     <circle cx="65" cy="112" r="10" fill="#FFB6C1" opacity="0.7"/>
                     <circle cx="135" cy="112" r="10" fill="#FFB6C1" opacity="0.7"/>
-                    <rect x="148" y="135" width="7" height="30" rx="3" fill="#8B6F47" transform="rotate(30 151 150)"/>
-                    <ellipse cx="168" cy="128" rx="11" ry="7" fill="#FF6B9D" transform="rotate(30 168 128)"/>
                 </svg>
             </div>
             <h1 class="splash-title">Buku Mewarnai</h1>
@@ -82,11 +80,17 @@
         </div>
     </div>
 
-    <!-- SLIDE 2: BERANDA (Pilih Kategori) -->
+    <!-- SLIDE 2: BERANDA -->
     <div id="slide2" class="slide home-screen" style="display:none;">
         <header class="app-header">
             <h1>Buku Mewarnai</h1>
-            <button id="btnGalleryHome" class="header-btn">Galeri</button>
+            <div class="header-buttons">
+                <!-- TAMBAH TOMBOL DARK MODE DI SINI -->
+        <button class="header-btn btn-dark-mode" title="Ganti Tema">🌙</button>
+        
+                <button id="btnMusic" class="header-btn btn-music-toggle" title="Musik">🔇</button>
+                <button id="btnGalleryHome" class="header-btn">Galeri</button>
+            </div>
         </header>
 
         <div class="home-content">
@@ -106,12 +110,18 @@
         </div>
     </div>
 
-    <!-- SLIDE 3: PILIH GAMBAR (dalam kategori) -->
+    <!-- SLIDE 3: PILIH GAMBAR -->
     <div id="slide3" class="slide picker-screen" style="display:none;">
         <header class="app-header">
             <button id="btnBackToHome" class="back-btn">← Kembali</button>
             <h1 id="pickerTitle">Pilih Gambar</h1>
-            <button id="btnGalleryPicker" class="header-btn">Galeri</button>
+            <div class="header-buttons">
+                <!-- TAMBAH TOMBOL DARK MODE DI SINI -->
+        <button class="header-btn btn-dark-mode" title="Ganti Tema">🌙</button>
+        
+                <button class="header-btn btn-music-toggle" title="Musik">🔇</button>
+                <button id="btnGalleryPicker" class="header-btn">Galeri</button>
+            </div>
         </header>
 
         <div class="picker-content">
@@ -129,52 +139,68 @@
         <header class="app-header">
             <button id="btnBackToPicker" class="back-btn">← Kembali</button>
             <h1 id="canvasTitle">Mewarnai</h1>
-            <button id="btnGalleryCanvas" class="header-btn">Galeri</button>
+            <div class="header-buttons">
+                <!-- TAMBAH TOMBOL DARK MODE DI SINI -->
+        <button class="header-btn btn-dark-mode" title="Ganti Tema">🌙</button>
+        
+                <button class="header-btn btn-music-toggle" title="Musik">🔇</button>
+                <button id="btnGalleryCanvas" class="header-btn">Galeri</button>
+            </div>
         </header>
 
-        <div class="canvas-content">
-            <div class="welcome-bar">
-                <span id="currentImageName">Gambar</span>
-            </div>
+        <div class="welcome-bar">
+            <span id="currentImageName">Gambar</span>
+        </div>
 
-            <div class="canvas-container">
-    <canvas id="mainCanvas"></canvas>
+        <div class="canvas-container">
+            <canvas id="mainCanvas"></canvas>
+        </div>
+
+        <div class="tools-bar">
+    <div class="tool-group">
+        <button class="tool-btn active" data-type="round">🖌️<small>Round</small></button>
+        <button class="tool-btn" data-type="marker">🖊️<small>Marker</small></button>
+        <button class="tool-btn" data-type="pen">✒️<small>Pen</small></button>
+        <button class="tool-btn" data-type="spray">💨<small>Spray</small></button>
+        <button class="tool-btn" data-type="crayon">🖍️<small>Crayon</small></button>
+        <button class="tool-btn" data-type="chalk">🎨<small>Chalk</small></button>
+        <button class="tool-btn" data-type="watercolor">💧<small>Water</small></button>
+    </div>
+    
+    <!-- TAMBAH INI: Tombol Stiker -->
+    <div class="tool-group">
+        <button id="btnSticker" class="tool-btn" title="Stiker">⭐<small>Stiker</small></button>
+    </div>
+    
+    <div class="tool-group size-group">
+        <label>Ukuran:</label>
+        <input type="range" id="brushSize" min="2" max="60" value="14">
+        <span id="sizeValue">14</span>
+    </div>
+    <div class="tool-group action-group">
+        <button id="btnUndo" class="action-btn">↩️ Undo</button>
+        <button id="btnClear" class="action-btn">🗑️ Hapus Semua</button>
+        <button id="btnSave" class="action-btn save-btn">💾 Simpan</button>
+    </div>
 </div>
 
-            <div class="tools-bar">
-                <div class="tool-group">
-                    <button id="btnBrush" class="tool-btn active">Kuas</button>
-                    <button id="btnEraser" class="tool-btn">Hapus</button>
-                    <button id="btnFill" class="tool-btn">Isi</button>
-                </div>
-                <div class="tool-group size-group">
-                    <label>Ukuran:</label>
-                    <input type="range" id="brushSize" min="3" max="50" value="12">
-                    <span id="sizeValue">12</span>
-                </div>
-                <div class="tool-group action-group">
-                    <button id="btnUndo" class="action-btn">Undo</button>
-                    <button id="btnClear" class="action-btn">Hapus</button>
-                    <button id="btnSave" class="action-btn save-btn">Simpan</button>
-                </div>
+        <div class="palette-container">
+            <div class="palette-scroll">
+                <div class="color-palette" id="colorPalette"></div>
             </div>
-
-            <div class="palette-container">
-                <div class="palette-scroll">
-                    <div class="color-palette" id="colorPalette"></div>
-                </div>
-                <div class="custom-color">
-                    <input type="color" id="customColor" value="#FF6B6B">
-                    <span>Warna Bebas</span>
-                </div>
-            </div>
-
-            <div class="image-selector">
-                <h3>Gambar Lain:</h3>
-                <div class="image-list" id="imageList"></div>
+            <div class="custom-color">
+                <input type="color" id="customColor" value="#FF6B6B">
+                <span>Warna Bebas</span>
             </div>
         </div>
+
+        <div class="image-selector">
+            <h3>Gambar Lain:</h3>
+            <div class="image-list" id="imageList"></div>
+        </div>
     </div>
+
+    
 
     <!-- GALLERY MODAL -->
     <div id="galleryModal" class="modal">
@@ -199,16 +225,44 @@
             <div class="save-form">
                 <input type="text" id="drawingTitle" placeholder="Judul karya..." class="save-input">
                 <div class="save-buttons">
-                    <button id="btnDownload" class="auth-btn primary-btn">Download</button>
-                    <button id="btnSaveCloud" class="auth-btn success-btn">Simpan ke Cloud</button>
+                    <button id="btnDownload" class="auth-btn primary-btn">⬇️ Download</button>
+                    <button id="btnSaveCloud" class="auth-btn success-btn">💾 Simpan ke Galeri</button>
                 </div>
                 <div id="saveStatus" class="save-status"></div>
             </div>
         </div>
     </div>
 
+    <!-- AUDIO BACKSOUND -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="musik.mp3" type="audio/mpeg">
+        Browser kamu tidak mendukung audio.
+    </audio>
+
+<!-- COLOR SUGGESTION PANEL -->
+<div id="suggestionPanel" class="suggestion-panel">
+    <div class="suggestion-header">
+        <h3>💡 Saran Warna</h3>
+        <button id="closeSuggestion" class="close-suggestion-btn">X</button>
+    </div>
+    <div class="suggestion-content">
+        <p id="suggestionText" class="suggestion-text">Pilih warna yang direkomendasikan di palette!</p>
+        <div id="suggestionColors" class="suggestion-colors"></div>
+        <div id="suggestionTips" class="suggestion-tips"></div>
+    </div>
+</div>
+
+<!-- STICKER PANEL -->
+<div id="stickerPanel" class="sticker-panel">
+    <div class="sticker-panel-header">
+        <h3>Pilih Stiker</h3>
+        <button id="closeSticker" class="close-sticker-btn">X</button>
+    </div>
+    <div class="sticker-grid" id="stickerGrid"></div>
+</div>
+
     <div id="toast" class="toast"></div>
 
-    <script type="module" src="app.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

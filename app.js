@@ -11,7 +11,10 @@ const state = {
     maxUndo: 20,
     canvasReady: false,
     stickerMode: false,        
-    selectedSticker: null 
+    selectedSticker: null,
+    stickerMode: false,
+    selectedSticker: null,
+    achievements: JSON.parse(localStorage.getItem('achievements') || '[]') 
 };
 
 // ===== AUDIO CONTROL =====
@@ -121,7 +124,292 @@ const stickers = [
     '❤️','🧡','💛','💚','💙','💜','🖤','🤍','💗','💖'
 ];
 
+// ===== ACHIEVEMENT DATABASE =====
+const achievementList = [
+    { id: 'first_draw', icon: '🎨', name: 'Pelukis Cilik', desc: 'Selesaikan karya pertama' },
+    { id: 'five_drawings', icon: '⭐', name: 'Rajin Berkarya', desc: 'Simpan 5 karya' },
+    { id: 'ten_drawings', icon: '🏆', name: 'Produktif', desc: 'Simpan 10 karya' },
+    { id: 'color_explorer', icon: '🌈', name: 'Penjelajah Warna', desc: 'Gunakan 10 warna berbeda' },
+    { id: 'streak_3', icon: '🔥', name: 'Konsisten', desc: 'Buka aplikasi 3 hari berturut-turut' },
+    { id: 'challenge_draw_1', icon: '🎯', name: 'Tantangan Selesai', desc: 'Selesaikan 1 tantangan harian' },
+    { id: 'challenge_draw_3', icon: '🖼️', name: 'Master Tantangan', desc: 'Selesaikan 3 tantangan' },
+    { id: 'brush_master', icon: '🖌️', name: 'Master Kuas', desc: 'Coba semua jenis kuas' },
+    { id: 'sticker_king', icon: '⭐', name: 'Sticker King', desc: 'Tempel 20 stiker' },
+    { id: 'gallery_explorer', icon: '👀', name: 'Explorer', desc: 'Buka galeri 5 kali' }
+];
 
+// ===== DAILY CHALLENGES DATABASE =====
+const dailyChallenges = [
+    { id: 'draw_1', icon: '🎨', text: 'Selesaikan 1 karya hari ini!', target: 1, reward: '⭐ Bintang', type: 'save' },
+    { id: 'draw_3', icon: '🖼️', text: 'Warnai 3 gambar berbeda!', target: 3, reward: '🏆 Master', type: 'save' },
+    { id: 'brush_3', icon: '🖌️', text: 'Coba 3 jenis kuas berbeda!', target: 3, reward: '🎨 Artist', type: 'brush' },
+    { id: 'color_5', icon: '🌈', text: 'Gunakan 5 warna berbeda!', target: 5, reward: '🌈 Pelangi', type: 'color' },
+    { id: 'sticker_5', icon: '⭐', text: 'Tempel 5 stiker di karyamu!', target: 5, reward: '✨ Sticker King', type: 'sticker' },
+    { id: 'save_2', icon: '💾', text: 'Simpan 2 karya ke galeri!', target: 2, reward: '📚 Kolektor', type: 'save' },
+    { id: 'gallery_1', icon: '👀', text: 'Buka Galeri karya kamu!', target: 1, reward: '🔍 Explorer', type: 'gallery' }
+];
+
+// ===== DAILY CHALLENGE STATE =====
+let currentChallenge = null;
+
+function getTodayKey() {
+    var today = new Date();
+    return today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
+}
+
+function getTodayChallenge() {
+    var todayKey = getTodayKey();
+    var saved = localStorage.getItem('daily_challenge');
+    
+    if (saved) {
+        var data = JSON.parse(saved);
+        if (data.date === todayKey) {
+            return data;
+        }
+    }
+    
+    // Generate tantangan baru (konsisten seharian berdasarkan tanggal)
+    var seed = new Date().getDate() + new Date().getMonth() * 31;
+    var challengeIndex = seed % dailyChallenges.length;
+    var challenge = dailyChallenges[challengeIndex];
+    
+    var newData = {
+        date: todayKey,
+        challengeId: challenge.id,
+        progress: 0,
+        completed: false,
+        trackedItems: []
+    };
+    
+    localStorage.setItem('daily_challenge', JSON.stringify(newData));
+    return newData;
+}
+
+function loadChallengeUI() {
+    var data = getTodayChallenge();
+    var challenge = dailyChallenges.find(function(c) { return c.id === data.challengeId; });
+    if (!challenge) return;
+    
+    currentChallenge = Object.assign({}, challenge, data);
+    
+    var iconEl = document.getElementById('challengeIcon');
+    var textEl = document.getElementById('challengeText');
+    var rewardEl = document.getElementById('challengeReward');
+    var cardEl = document.getElementById('dailyChallengeCard');
+    
+    if (iconEl) iconEl.textContent = challenge.icon;
+    if (rewardEl) rewardEl.textContent = challenge.reward;
+    
+    if (data.completed) {
+        if (textEl) textEl.textContent = '✅ ' + challenge.text + ' (SELESAI!)';
+        if (cardEl) cardEl.classList.add('completed');
+    } else {
+        if (textEl) textEl.textContent = challenge.text;
+        if (cardEl) cardEl.classList.remove('completed');
+    }
+    
+    updateChallengeProgress();
+    updateStreakDisplay();
+}
+
+function updateChallengeProgress() {
+    if (!currentChallenge) return;
+    
+    var progress = currentChallenge.progress;
+    var target = currentChallenge.target;
+    var percent = Math.min((progress / target) * 100, 100);
+    
+    var fill = document.getElementById('challengeProgressFill');
+    var text = document.getElementById('challengeProgressText');
+    if (fill) fill.style.width = percent + '%';
+    if (text) text.textContent = progress + '/' + target;
+}
+
+function trackChallengeProgress(type, value) {
+    var data = getTodayChallenge();
+    var challenge = dailyChallenges.find(function(c) { return c.id === data.challengeId; });
+    if (!challenge || challenge.type !== type || data.completed) return;
+    
+    // Untuk tipe unik (brush, color), cek duplikat
+    if (type === 'brush' || type === 'color') {
+        if (data.trackedItems.includes(value)) return;
+        data.trackedItems.push(value);
+        data.progress = data.trackedItems.length;
+    } else {
+        data.progress = data.progress + 1;
+    }
+    
+    if (data.progress >= challenge.target) {
+        data.completed = true;
+    }
+    
+    localStorage.setItem('daily_challenge', JSON.stringify(data));
+    currentChallenge = Object.assign({}, challenge, data);
+    updateChallengeProgress();
+    
+    if (data.completed) {
+        completeChallenge(challenge);
+        checkAchievements();
+    }
+}
+
+function completeChallenge(challenge) {
+    showToast('🎉 Tantangan Selesai! Hadiah: ' + challenge.reward);
+    launchConfetti();
+    
+    var cardEl = document.getElementById('dailyChallengeCard');
+    var textEl = document.getElementById('challengeText');
+    if (cardEl) cardEl.classList.add('completed');
+    if (textEl) textEl.textContent = '✅ ' + challenge.text + ' (SELESAI!)';
+    
+    // Simpan achievement
+    var achievements = JSON.parse(localStorage.getItem('achievements') || '[]');
+    if (!achievements.includes('challenge_' + challenge.id)) {
+        achievements.push('challenge_' + challenge.id);
+        localStorage.setItem('achievements', JSON.stringify(achievements));
+    }
+}
+
+function launchConfetti() {
+    var container = document.getElementById('confettiContainer');
+    if (!container) return;
+    
+    var colors = ['#FF6B6B', '#FECA57', '#10B981', '#3B82F6', '#EC4899', '#FFD166'];
+    
+    for (var i = 0; i < 50; i++) {
+        var confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 0.5 + 's';
+        confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+        confetti.style.width = (Math.random() * 8 + 6) + 'px';
+        confetti.style.height = confetti.style.width;
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        container.appendChild(confetti);
+        
+        (function(c) {
+            setTimeout(function() { if (c.parentNode) c.remove(); }, 3000);
+        })(confetti);
+    }
+}
+
+function updateStreak() {
+    var todayKey = getTodayKey();
+    var lastVisit = localStorage.getItem('last_visit_date');
+    var streak = parseInt(localStorage.getItem('streak_count') || '0');
+    
+    if (lastVisit !== todayKey) {
+        var yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        var yesterdayKey = yesterday.getFullYear() + '-' + (yesterday.getMonth() + 1) + '-' + yesterday.getDate();
+        
+        if (lastVisit === yesterdayKey) {
+            streak++;
+        } else {
+            streak = 1;
+        }
+        
+        localStorage.setItem('streak_count', streak);
+        localStorage.setItem('last_visit_date', todayKey);
+    }
+    
+    return streak;
+}
+
+function updateStreakDisplay() {
+    var streak = updateStreak();
+    var badge = document.getElementById('streakBadge');
+    if (badge) badge.textContent = '🔥 ' + streak + ' Hari';
+}
+
+// ===== REWARD/ACHIEVEMENT SYSTEM =====
+function openRewardGallery() {
+    // ✅ PANGGIL checkAchievements() DULUAN biar achievement ter-update
+    checkAchievements();
+    
+    var modal = document.getElementById('rewardModal');
+    var content = document.getElementById('rewardContent');
+    modal.classList.add('show');
+    
+    // Hitung statistik
+    var gallery = JSON.parse(localStorage.getItem('mewarnai_gallery') || '[]');
+    var streak = parseInt(localStorage.getItem('streak_count') || '0');
+    var totalDrawings = gallery.length;
+    
+    var html = '<div class="reward-stats">';
+    html += '<h4>📊 Statistik Kamu</h4>';
+    html += '<p>🎨 Total Karya: ' + totalDrawings + '</p>';
+    html += '<p>🔥 Streak: ' + streak + ' Hari</p>';
+    html += '<p>🏆 Achievement: ' + state.achievements.length + '/' + achievementList.length + '</p>';
+    html += '</div>';
+    
+    html += '<div class="reward-grid">';
+    achievementList.forEach(function(ach) {
+        var unlocked = state.achievements.includes(ach.id);
+        html += '<div class="reward-item ' + (unlocked ? 'unlocked' : 'locked') + '" data-ach-id="' + ach.id + '">';
+        html += '<div class="reward-icon">' + ach.icon + '</div>';
+        html += '<div class="reward-name">' + ach.name + '</div>';
+        html += '<div class="reward-desc">' + ach.desc + '</div>';
+        html += '<div class="reward-status">' + (unlocked ? '✅ Terbuka' : '🔒 Terkunci') + '</div>';
+        html += '</div>';
+    });
+    html += '</div>';
+    
+    content.innerHTML = html;
+    
+    // ✅ TAMBAH INI: Event listener untuk klik achievement card
+    content.querySelectorAll('.reward-item').forEach(function(item) {
+        item.addEventListener('click', function() {
+            var achId = this.dataset.achId;
+            var ach = achievementList.find(function(a) { return a.id === achId; });
+            var unlocked = state.achievements.includes(achId);
+            
+            if (ach) {
+                if (unlocked) {
+                    showToast('🏆 ' + ach.name + ' - ' + ach.desc);
+                } else {
+                    showToast('🔒 ' + ach.name + ' belum terbuka. ' + ach.desc + '!');
+                }
+            }
+        });
+    });
+}
+
+function checkAndUnlockAchievement(achievementId) {
+    if (!state.achievements.includes(achievementId)) {
+        state.achievements.push(achievementId);
+        localStorage.setItem('achievements', JSON.stringify(state.achievements));
+        
+        var ach = achievementList.find(function(a) { return a.id === achievementId; });
+        if (ach) {
+            showToast('🏆 Achievement Unlocked: ' + ach.name + '!');
+            launchConfetti();
+        }
+    }
+}
+
+function checkAchievements() {
+    var gallery = JSON.parse(localStorage.getItem('mewarnai_gallery') || '[]');
+    var streak = parseInt(localStorage.getItem('streak_count') || '0');
+    
+    // First draw
+    if (gallery.length >= 1) checkAndUnlockAchievement('first_draw');
+    
+    // 5 drawings
+    if (gallery.length >= 5) checkAndUnlockAchievement('five_drawings');
+    
+    // 10 drawings
+    if (gallery.length >= 10) checkAndUnlockAchievement('ten_drawings');
+    
+    // Streak 3 days
+    if (streak >= 3) checkAndUnlockAchievement('streak_3');
+    
+    // Challenge completions
+    var challengeCount = state.achievements.filter(function(a) { return a.startsWith('challenge_'); }).length;
+    if (challengeCount >= 1) checkAndUnlockAchievement('challenge_draw_1');
+    if (challengeCount >= 3) checkAndUnlockAchievement('challenge_draw_3');
+}
 
 const imageCache = {};
 
@@ -164,6 +452,11 @@ function placeSticker(x, y) {
     ctx.fillText(state.selectedSticker, x, y);
     
     saveUndoState();
+    trackChallengeProgress('sticker', state.selectedSticker);
+    var stickerCount = parseInt(localStorage.getItem('sticker_count') || '0');
+    stickerCount++;
+    localStorage.setItem('sticker_count', stickerCount);
+    checkAchievements();
 }
 
 // ===== INIT =====
@@ -180,6 +473,7 @@ document.addEventListener('DOMContentLoaded', function() {
     try { setupEventListeners(); } catch(e) { console.error('setupEventListeners:', e); }
     try { loadRecentDrawings(); } catch(e) { console.error('loadRecentDrawings:', e); }
     try { preloadAllImages(); } catch(e) { console.error('preloadAllImages:', e); }
+    try { loadChallengeUI(); } catch(e) { console.error('loadChallengeUI:', e); }
 
     // MULAI MUSIK SAAT KLIK "MULAI BERMAIN"
     var btnStart = document.getElementById('btnStart');
@@ -200,7 +494,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function showSlide(n) {
     document.querySelectorAll('.slide').forEach(function(s) { s.style.display = 'none'; });
     if (n === 1) document.getElementById('slide1').style.display = 'flex';
-    else if (n === 2) { document.getElementById('slide2').style.display = 'block'; loadRecentDrawings(); }
+    else if (n === 2) { document.getElementById('slide2').style.display = 'block'; loadRecentDrawings(); loadChallengeUI(); }
     else if (n === 3) { document.getElementById('slide3').style.display = 'block'; setupPicker(); }
     else if (n === 4) { document.getElementById('slide4').style.display = 'block'; setTimeout(setupCanvas, 100); }
 }
@@ -401,6 +695,7 @@ function selectColor(color, element) {
     document.querySelectorAll('.color-swatch').forEach(function(s) { s.classList.remove('active'); });
     if (element) element.classList.add('active');
     updateBrushIndicator();
+    trackChallengeProgress('color', color);
 }
 
 // ===== EVENT LISTENERS =====
@@ -444,6 +739,8 @@ document.getElementById('closeSticker').addEventListener('click', function() {
             }
             
             updateBrushIndicator();
+            trackChallengeProgress('brush', type);
+            showToast('Kuas: ' + type);
             showToast('Kuas: ' + type);
         });
     });
@@ -473,6 +770,33 @@ document.getElementById('closeSticker').addEventListener('click', function() {
     document.getElementById('closeGallery').addEventListener('click', function() { document.getElementById('galleryModal').classList.remove('show'); });
     document.getElementById('btnBackToHome').addEventListener('click', function() { showSlide(2); });
     document.getElementById('btnBackToPicker').addEventListener('click', function() { showSlide(3); });
+// ===== REWARD MODAL EVENT LISTENERS =====
+var btnReward = document.getElementById('btnReward');
+if (btnReward) {
+    btnReward.addEventListener('click', function() {
+        openRewardGallery();
+    });
+}
+
+var closeReward = document.getElementById('closeReward');
+if (closeReward) {
+    closeReward.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.getElementById('rewardModal').classList.remove('show');
+        console.log('Reward modal closed');
+    });
+}
+
+// Close modal saat klik di luar konten
+var rewardModal = document.getElementById('rewardModal');
+if (rewardModal) {
+    rewardModal.addEventListener('click', function(e) {
+        if (e.target === rewardModal) {
+            rewardModal.classList.remove('show');
+        }
+    });
+}
 
     canvas.addEventListener('mousedown', function(e) {
     // TAMBAH INI: Handle stiker
@@ -744,6 +1068,8 @@ function saveToGallery() {
         saveStatus.style.display = 'block';
         btnSaveCloud.textContent = 'Tersimpan!';
         showToast('Karya disimpan!');
+        trackChallengeProgress('save', 'saved');
+        checkAchievements();
 
         setTimeout(function() {
             document.getElementById('saveModal').classList.remove('show');
@@ -776,6 +1102,7 @@ function downloadDrawing() {
 
 // ===== GALLERY =====
 function openGallery() {
+    trackChallengeProgress('gallery', 'opened');
     var modal = document.getElementById('galleryModal');
     var content = document.getElementById('galleryContent');
     modal.classList.add('show');

@@ -87,13 +87,33 @@
             <div class="header-buttons">
                 <!-- TAMBAH TOMBOL DARK MODE DI SINI -->
         <button class="header-btn btn-dark-mode" title="Ganti Tema">🌙</button>
-        
                 <button id="btnMusic" class="header-btn btn-music-toggle" title="Musik">🔇</button>
+                <button id="btnReward" class="header-btn" title="Reward">🏆</button>
                 <button id="btnGalleryHome" class="header-btn">Galeri</button>
             </div>
         </header>
 
         <div class="home-content">
+<div id="dailyChallengeCard" class="challenge-card">
+        <div class="challenge-header">
+            <span class="challenge-icon" id="challengeIcon">🎯</span>
+            <div class="challenge-title-wrap">
+                <h3>Tantangan Hari Ini</h3>
+                <p id="challengeText">Memuat tantangan...</p>
+            </div>
+        </div>
+        <div class="challenge-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="challengeProgressFill"></div>
+            </div>
+            <span class="progress-text" id="challengeProgressText">0/1</span>
+        </div>
+        <div class="challenge-footer">
+            <span class="challenge-reward">🎁 Hadiah: <strong id="challengeReward">⭐</strong></span>
+            <span class="streak-badge" id="streakBadge">🔥 0 Hari</span>
+        </div>
+    </div>
+
             <div class="welcome-section">
                 <h2>Pilih Kategori</h2>
                 <p>Mau mewarnai gambar apa hari ini?</p>
@@ -201,6 +221,23 @@
     </div>
 
     
+<!-- REWARD/ACHIEVEMENT MODAL -->
+<div id="rewardModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🏆 Koleksi Reward</h2>
+            <button id="closeReward" class="close-btn">X</button>
+        </div>
+        <div id="rewardContent" class="reward-content">
+            <p style="text-align:center;padding:20px;">Memuat...</p>
+        </div>
+
+<div style="padding: 15px; text-align: center;">
+            <button class="close-btn" onclick="document.getElementById('rewardModal').classList.remove('show')" style="width: auto; padding: 10px 30px; border-radius: 20px;">Tutup</button>
+        </div>
+
+    </div>
+</div>
 
     <!-- GALLERY MODAL -->
     <div id="galleryModal" class="modal">
@@ -261,6 +298,8 @@
     <div class="sticker-grid" id="stickerGrid"></div>
 </div>
 
+
+<div id="confettiContainer" class="confetti-container"></div>
     <div id="toast" class="toast"></div>
 
     <script src="app.js"></script>
